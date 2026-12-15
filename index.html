@@ -503,7 +503,7 @@ function dlgNhan({mode,kt,lc,edit,TY}){
       <div class="fld"><label>Số người dự kiến</label><input type="number" min="0" id="fSL" value="${d.so_nguoi??1}"></div>
       <div class="fld"><label>Dự kiến thời gian</label><select id="fTG">${optTG(d.thoi_gian||'Quý I/2027')}</select></div></div>
     <div class="row"><div class="fld"><label>Đối tượng cử đi / nhận chuyển giao</label><input type="text" id="fDT" value="${esc(defDT)}" placeholder="VD: 01 Bác sĩ, 01 Điều dưỡng"></div>
-      <div class="fld"><label>Số tiền dự kiến (đồng)</label><input type="text" inputmode="numeric" id="fTien" value="${esc(tien(d.so_tien||tienTuHP(lc?.hoc_phi)))}" placeholder="VD: 50.000.000"></div></div>
+      <div class="fld"><label>Đơn giá dự kiến (đồng/người)</label><input type="text" inputmode="numeric" id="fTien" value="${esc(tien(d.so_tien||tienTuHP(lc?.hoc_phi)))}" placeholder="VD: 50.000.000"></div></div>
     <div class="fld"><label>Ghi chú</label><textarea id="fGC" placeholder="Ghi tên CBYT dự kiến sẽ cử đi, lý do, điều kiện trang thiết bị…">${esc(d.ghi_chu||'')}</textarea></div>
     <div class="dft"><button class="btn" onclick="closeDlg()">Hủy</button><button class="btn pri" id="fOK">${edit?'Lưu':'Thêm vào phiếu'}</button></div>`);
   const live=(id,TY)=>{const i=$(id); if(!i) return; const w=document.createElement('div'); w.className='notice'; w.style.cssText='display:none;margin:-4px 0 10px;color:#c00000'; i.closest('.row,.fld').after(w);
@@ -695,7 +695,7 @@ const tachNguoi = list => list.flatMap(d => { const ds = d.loai==='dt' ? dtNguoi
 function plOf(d){ if(isNone(d))return +d.huong||1; if(d.loai==='dt')return 5; if(d.loai==='cg')return 3; if(d.loai==='lp')return 4; const v=byId('don_vi',d.don_vi_id); return v&&v.tuyen==='TW'?1:2 }
 function rowDesc(d,p){
   if(d.loai==='nhan'){const k=byId('ky_thuat',d.ky_thuat_id)||{},v=byId('don_vi',d.don_vi_id)||{},o=byId('lua_chon',d.lua_chon_id)||{};
-    return {ten:k.ten||'(đã xóa)',cn:k.chuyen_nganh||'',dv:v.ten||'',chiTiet:[o.thoi_gian,o.goi,o.hoc_phi,tien(d.so_tien)?'Số tiền dự kiến: '+tien(d.so_tien)+' đ':''].filter(Boolean).join(' · '),cho:(!k.duyet||!v.duyet)}}
+    return {ten:k.ten||'(đã xóa)',cn:k.chuyen_nganh||'',dv:v.ten||'',chiTiet:[o.thoi_gian,o.goi,o.hoc_phi,tien(d.so_tien)?'Đơn giá: '+tien(d.so_tien)+' đ/người × '+(+d.so_nguoi||0)+' = '+tien((+d.so_tien||0)*(+d.so_nguoi||0))+' đ':''].filter(Boolean).join(' · '),cho:(!k.duyet||!v.duyet)}}
   if(isNone(d)) return {ten:NONE_TXT[+d.huong]||'Không có nhu cầu',dv:'',chiTiet:''};
   if(d.loai==='dt') return {ten:dtTen(d),dv:d.co_so_dt||'',chiTiet:[d.nhom_dt,'Người học: '+(p??dtNguoi(d)),d.so_thang?d.so_thang+' tháng':'',tien(d.so_tien)?'Số tiền dự kiến: '+tien(d.so_tien)+' đ/người':'','Kinh phí: '+(d.kinh_phi||'')].filter(Boolean).join(' · ')};
   if(d.loai==='cg') return {ten:d.ten_kt,dv:CFG.TEN_BV+' → '+d.don_vi_nhan,chiTiet:''};
@@ -777,11 +777,11 @@ async function printPhieu(kid){
   const sdt=$('#inSdt').value.trim()||uniq(mine.map(d=>d.sdt)).join('; ');
   const me=CFG.TEN_BV+' ('+kh.ten+')', br=s=>esc(s).replace(/\n/g,'<br>');
   const H6=['TT','TÊN KỸ THUẬT CHUYỂN GIAO','ĐƠN VỊ CHUYỂN GIAO','ĐƠN VỊ NHẬN CHUYỂN GIAO','DỰ KIẾN THỜI GIAN THỰC HIỆN CHUYỂN GIAO','GHI CHÚ'], W6=[6,30,18,20,14,12];
-  const H7=['TT','TÊN KỸ THUẬT CHUYỂN GIAO','ĐƠN VỊ CHUYỂN GIAO','ĐƠN VỊ NHẬN CHUYỂN GIAO','DỰ KIẾN THỜI GIAN THỰC HIỆN CHUYỂN GIAO','SỐ TIỀN DỰ KIẾN (đồng)','GHI CHÚ'], W7=[5,27,16,18,12,11,11];
+  const H7=['TT','TÊN KỸ THUẬT CHUYỂN GIAO','ĐƠN VỊ CHUYỂN GIAO','ĐƠN VỊ NHẬN CHUYỂN GIAO','DỰ KIẾN THỜI GIAN THỰC HIỆN CHUYỂN GIAO','ĐƠN GIÁ (đồng/người)','SỐ LƯỢNG (người)','THÀNH TIỀN (đồng)','GHI CHÚ'], W7=[4,22,14,15,10,10,7,10,8];
   const none=pl=>mine.find(d=>isNone(d)&&+d.huong===pl);
   const nhan=pl=>mine.filter(d=>d.loai==='nhan'&&plOf(d)===pl).map(d=>({d,k:byId('ky_thuat',d.ky_thuat_id)||{},v:byId('don_vi',d.don_vi_id)||{},o:byId('lua_chon',d.lua_chon_id)||{}}))
     .sort((a,b)=>String(a.k.chuyen_nganh).localeCompare(String(b.k.chuyen_nganh),'vi')||String(a.k.ten).localeCompare(String(b.k.ten),'vi'))
-    .map(({d,k,v,o},i)=>[i+1,k.ten||'',v.ten||'',me,d.thoi_gian||'',tien(d.so_tien),['Hình thức: '+(d.hinh_thuc||''),d.so_nguoi?'Số người: '+d.so_nguoi+(d.doi_tuong?' ('+d.doi_tuong+')':''):'',[o.goi,o.thoi_gian].filter(Boolean).length?'Khóa: '+[o.goi,o.thoi_gian].filter(Boolean).join(', '):'',d.ghi_chu].filter(x=>x&&x!=='Hình thức: ').join('\n')]);
+    .map(({d,k,v,o},i)=>[i+1,k.ten||'',v.ten||'',me,d.thoi_gian||'',tien(d.so_tien),d.so_nguoi?String(d.so_nguoi):'',tien((+d.so_tien||0)*(+d.so_nguoi||0)),['Hình thức: '+(d.hinh_thuc||''),d.doi_tuong?'Đối tượng: '+d.doi_tuong:'',[o.goi,o.thoi_gian].filter(Boolean).length?'Khóa: '+[o.goi,o.thoi_gian].filter(Boolean).join(', '):'',d.ghi_chu].filter(x=>x&&x!=='Hình thức: ').join('\n')]);
   const cg=mine.filter(d=>d.loai==='cg').sort((a,b)=>String(a.ten_kt).localeCompare(String(b.ten_kt),'vi'))
     .map((d,i)=>[i+1,d.ten_kt||'',me,d.don_vi_nhan||'',d.thoi_gian||'',[d.hinh_thuc,d.ghi_chu].filter(Boolean).join('\n')]);
   const lp=mine.filter(d=>d.loai==='lp')
@@ -791,18 +791,19 @@ async function printPhieu(kid){
       const ps=t.map((x,i)=>({t:x,c:c[i]||''})).filter(x=>x.t); return (ps.length?ps:[{t:'',c:''}])
       .map(p=>[++n5,p.t,p.c,d.nhom_dt||'',dtTen(d),d.co_so_dt||'',d.so_thang||'',tien(d.so_tien),d.kinh_phi||'',[d.thoi_gian?'Bắt đầu: '+d.thoi_gian:'',d.hinh_thuc,d.ghi_chu].filter(Boolean).join('\n')]); });
   const PL=[
-    {n:1,o:'land',t:'PHỤ LỤC 1. NHU CẦU NHẬN CHUYỂN GIAO KỸ THUẬT TỪ CÁC BV TRUNG ƯƠNG NĂM 2027',h:H7,w:W7,r:nhan(1),tien:5},
-    {n:2,o:'land',t:'PHỤ LỤC 2. NHU CẦU NHẬN CHUYỂN GIAO KỸ THUẬT TỪ CÁC BV TUYẾN THÀNH PHỐ NĂM 2027',h:H7,w:W7,r:nhan(2),tien:5},
+    {n:1,o:'land',t:'PHỤ LỤC 1. NHU CẦU NHẬN CHUYỂN GIAO KỸ THUẬT TỪ CÁC BV TRUNG ƯƠNG NĂM 2027',h:H7,w:W7,r:nhan(1),num:[5,6,7],sum:[6,7]},
+    {n:2,o:'land',t:'PHỤ LỤC 2. NHU CẦU NHẬN CHUYỂN GIAO KỸ THUẬT TỪ CÁC BV TUYẾN THÀNH PHỐ NĂM 2027',h:H7,w:W7,r:nhan(2),num:[5,6,7],sum:[6,7]},
     {n:3,o:'land',t:'PHỤ LỤC 3. NHU CẦU CHUYỂN GIAO KỸ THUẬT TỪ CÁC BV TUYẾN THÀNH PHỐ NĂM 2027',h:H6,w:W6,r:cg},
     {n:4,o:'port',t:'PHỤ LỤC 4: HỖ TRỢ CÁN BỘ LUÂN PHIÊN NĂM 2027',h:['STT','ĐƠN VỊ HỖ TRỢ','ĐƠN VỊ NHẬN HỖ TRỢ','CHUYÊN KHOA','THỜI GIAN','GHI CHÚ'],w:[7,22,24,16,14,17],r:lp},
-    {n:5,o:'land',t:'PHỤ LỤC 5. NHU CẦU ĐÀO TẠO VĂN BẰNG, CHỨNG CHỈ NĂM 2027',h:['STT','HỌ VÀ TÊN','CHỨC DANH','NHÓM ĐÀO TẠO','LOẠI HÌNH / CHUYÊN NGÀNH','CƠ SỞ ĐÀO TẠO','SỐ THÁNG','SỐ TIỀN DỰ KIẾN (đồng)','KINH PHÍ','GHI CHÚ'],w:[5,14,9,10,17,14,6,9,7,9],r:dt,tien:7}
+    {n:5,o:'land',t:'PHỤ LỤC 5. NHU CẦU ĐÀO TẠO VĂN BẰNG, CHỨNG CHỈ NĂM 2027',h:['STT','HỌ VÀ TÊN','CHỨC DANH','NHÓM ĐÀO TẠO','LOẠI HÌNH / CHUYÊN NGÀNH','CƠ SỞ ĐÀO TẠO','SỐ THÁNG','SỐ TIỀN DỰ KIẾN (đồng)','KINH PHÍ','GHI CHÚ'],w:[5,14,9,10,17,14,6,9,7,9],r:dt,num:[7],sum:[7]}
   ].filter(p=>plOn(p.n));
   const ch=chotOf(kid), tr=treHan(ch);
   const inTxt=`In lần ${IN.lan} ngày ${ip.day}/${ip.month}/${ip.year} lúc ${ip.hour}:${ip.minute}`;
   const stLine=`<p class="st">${ch?'Chốt phiếu lúc '+fmtDT(ch):'Chưa chốt'}${cfg().han_chot?' · Hạn chót '+fmtDT(cfg().han_chot):''}${tr?' · <b class="'+(tr.muon?'late':'ok')+'">'+(tr.muon?tr.txt.toUpperCase():tr.txt)+'</b>':''} · ${inTxt}</p>`;
   const page=p=>{ const nc=p.h.length, z=none(p.n); let body;
-    if(p.r.length){ body=p.r.map(r=>'<tr>'+r.map((c,j)=>`<td${j===0||(p.n===5&&j===6)?' class="c"':j===p.tien?' class="r"':''}>${br(c)}</td>`).join('')+'</tr>').join('');
-      if(p.tien!=null){ const sum=p.r.reduce((s,r)=>s+(+String(r[p.tien]).replace(/[^\d]/g,'')||0),0); body+=`<tr><td colspan="${p.tien}" class="c"><b>TỔNG CỘNG</b></td><td class="r"><b>${tien(sum)}</b></td>${'<td></td>'.repeat(nc-p.tien-1)}</tr>`; } }
+    if(p.r.length){ body=p.r.map(r=>'<tr>'+r.map((c,j)=>`<td${j===0||(p.n===5&&j===6)||(p.n<3&&j===6)?' class="c"':p.num?.includes(j)?' class="r"':''}>${br(c)}</td>`).join('')+'</tr>').join('');
+      if(p.sum){ const f=p.num[0], tot=j=>p.r.reduce((s,r)=>s+(+String(r[j]).replace(/[^\d]/g,'')||0),0);
+        body+=`<tr><td colspan="${f}" class="c"><b>TỔNG CỘNG</b></td>`+Array.from({length:nc-f},(_,k)=>{const j=f+k; return p.sum.includes(j)?`<td class="${j===6&&p.n<3?'c':'r'}"><b>${tien(tot(j))}</b></td>`:'<td></td>'}).join('')+'</tr>'; } }
     else if(z) body=`<tr><td class="c">1</td><td colspan="${nc-1}">${esc(NONE_TXT[p.n]||'Không có nhu cầu')}${z.ghi_chu?' – '+esc(z.ghi_chu):''}</td></tr>`;
     else body=[1,2,3].map(i=>'<tr><td class="c">'+i+'</td>'+'<td></td>'.repeat(nc-1)+'</tr>').join('');
     return `<section class="${p.o}"><table class="pg"><thead><tr><td><div class="mk">${esc(inTxt)}</div></td></tr></thead><tfoot><tr><td><div class="ft"></div></td></tr></tfoot><tbody><tr><td><div class="hd"><div>SỞ Y TẾ HẢI PHÒNG<br><b>${esc(CFG.TEN_BV.toUpperCase())}</b><br><b>${esc(kh.ten.toUpperCase())}</b><hr></div>
@@ -1086,21 +1087,22 @@ function sheetPL(wb,name,title,widths,headers,rows,titleRange,size=14){
   return ws;
 }
 function nhanRows(pl){
-  const out=[]; let cn=null, i=0, tong=0;
+  const out=[]; let cn=null, i=0, tong=0, tongSL=0;
   const noneRows=()=>{ const ks=S.dang_ky.filter(d=>isNone(d)&&+d.huong===pl).sort((a,b)=>khoaOrder(a)-khoaOrder(b));
-    if(ks.length){ out.push({section:'Khoa/phòng không có nhu cầu'}); ks.forEach(d=>out.push([++i,NONE_TXT[pl],'',CFG.TEN_BV+'\n('+khoaTen(d.khoa_id)+')','','',d.ghi_chu||''])); } };
+    if(ks.length){ out.push({section:'Khoa/phòng không có nhu cầu'}); ks.forEach(d=>out.push([++i,NONE_TXT[pl],'',CFG.TEN_BV+'\n('+khoaTen(d.khoa_id)+')','','','','',d.ghi_chu||''])); } };
   groupNhan(pl).forEach(x=>{
     if(x.k.chuyen_nganh!==cn){cn=x.k.chuyen_nganh;out.push({section:cn})}
     const sl=x.items.reduce((s,d)=>s+(+d.so_nguoi||0),0);
     const ofs=uniq(x.items.map(d=>{const o=byId('lua_chon',d.lua_chon_id);return o?[o.goi,o.thoi_gian].filter(Boolean).join(', '):''}));
     const gc=[ 'Hình thức: '+uniq(x.items.map(d=>d.hinh_thuc)).join('; '),
-      'Số người: '+sl+(uniq(x.items.map(d=>d.doi_tuong)).length?' ('+uniq(x.items.map(d=>d.doi_tuong)).join('; ')+')':''),
+      uniq(x.items.map(d=>d.doi_tuong)).length?'Đối tượng: '+uniq(x.items.map(d=>d.doi_tuong)).join('; '):'',
       ofs.length?'Khóa: '+ofs.join('; '):'' ,
       ...x.items.filter(d=>d.ghi_chu).map(d=>khoaTen(d.khoa_id)+': '+d.ghi_chu)].filter(Boolean).join('\n');
-    const st=x.items.reduce((s,d)=>s+(+d.so_tien||0),0); tong+=st;
-    out.push([++i,x.k.ten,x.v.ten,CFG.TEN_BV+'\n('+uniq(x.items.map(d=>khoaTen(d.khoa_id))).join('; ')+')',uniq(x.items.map(d=>d.thoi_gian)).join('; '),st||'',gc]);
+    const st=x.items.reduce((s,d)=>s+(+d.so_tien||0)*(+d.so_nguoi||0),0); tong+=st; tongSL+=sl;
+    const dg=uniq(x.items.map(d=>+d.so_tien||0)); const dgv=dg.length===1?dg[0]:dg.map(v=>tien(v)).join('; ');
+    out.push([++i,x.k.ten,x.v.ten,CFG.TEN_BV+'\n('+uniq(x.items.map(d=>khoaTen(d.khoa_id))).join('; ')+')',uniq(x.items.map(d=>d.thoi_gian)).join('; '),dgv||'',sl||'',st||'',gc]);
   });
-  if(i) out.push({total:['','TỔNG CỘNG','','','',tong,'']});
+  if(i) out.push({total:['','TỔNG CỘNG','','','','',tongSL,tong,'']});
   noneRows();
   return out;
 }
@@ -1109,10 +1111,10 @@ async function exportWB(full){
   const wb=new ExcelJS.Workbook(); wb.creator=CFG.TEN_BV;
   if(full) sheetTongQuan(wb);
   const H=['TT','TÊN KỸ THUẬT CHUYỂN GIAO ','ĐƠN VỊ CHUYỂN GIAO','ĐƠN VỊ NHẬN CHUYỂN GIAO','DỰ KIẾN THỜI GIAN THỰC HIỆN CHUYỂN GIAO','GHI CHÚ'];
-  const H7=['TT','TÊN KỸ THUẬT CHUYỂN GIAO ','ĐƠN VỊ CHUYỂN GIAO','ĐƠN VỊ NHẬN CHUYỂN GIAO','DỰ KIẾN THỜI GIAN THỰC HIỆN CHUYỂN GIAO','SỐ TIỀN DỰ KIẾN (đồng)','GHI CHÚ'];
+  const H7=['TT','TÊN KỸ THUẬT CHUYỂN GIAO ','ĐƠN VỊ CHUYỂN GIAO','ĐƠN VỊ NHẬN CHUYỂN GIAO','DỰ KIẾN THỜI GIAN THỰC HIỆN CHUYỂN GIAO','ĐƠN GIÁ DỰ KIẾN (đồng/người)','SỐ LƯỢNG (người)','THÀNH TIỀN (đồng)','GHI CHÚ'];
   [[1,'Nhận từ Trung ương','PHỤ LỤC 1. NHU CẦU NHẬN CHUYỂN GIAO KỸ THUẬT TỪ CÁC BV TRUNG ƯƠNG  NĂM 2027'],[2,'Nhận từ tuyến thành phố','PHỤ LỤC 2. NHU CẦU NHẬN CHUYỂN GIAO KỸ THUẬT TỪ CÁC BV TUYẾN  THÀNH PHỐ  NĂM 2027']].forEach(([pl,nm,tt])=>{
-    const ws=sheetPL(wb,nm,tt,[9,40,26,30,22,20,40],H7,nhanRows(pl),'A1:G1'); ws.getColumn(6).numFmt='#,##0';
-    ws.eachRow(r=>{const c=r.getCell(6); if(typeof c.value==='number') c.alignment={...c.alignment,horizontal:'right'}}); });
+    const ws=sheetPL(wb,nm,tt,[9,40,26,30,22,18,12,20,36],H7,nhanRows(pl),'A1:I1'); [6,8].forEach(c=>ws.getColumn(c).numFmt='#,##0');
+    ws.eachRow((r,n)=>{ if(n<4) return; [6,8].forEach(i=>{const c=r.getCell(i); if(typeof c.value==='number') c.alignment={...c.alignment,horizontal:'right'}}); const c7=r.getCell(7); if(typeof c7.value==='number') c7.alignment={...c7.alignment,horizontal:'center'}; }); });
   const cg=S.dang_ky.filter(d=>d.loai==='cg').sort((a,b)=>a.ten_kt.localeCompare(b.ten_kt,'vi'));
   sheetPL(wb,'Chuyển giao cho tuyến dưới','PHỤ LỤC 3. NHU CẦU CHUYỂN GIAO KỸ THUẬT TỪ CÁC BV TUYẾN  THÀNH PHỐ  NĂM 2027',[9,40,30,32,22,30],H,
     (()=>{ const o=cg.map((d,i)=>[i+1,d.ten_kt,CFG.TEN_BV+'\n('+khoaTen(d.khoa_id)+')',d.don_vi_nhan,d.thoi_gian,[d.hinh_thuc,d.ghi_chu].filter(Boolean).join('\n')]);
@@ -1125,7 +1127,7 @@ async function exportWB(full){
       const ks=S.dang_ky.filter(d=>isNone(d)&&+d.huong===4).sort((a,b)=>khoaOrder(a)-khoaOrder(b));
       if(ks.length){ o.push({section:'Khoa/phòng không có nhu cầu'}); ks.forEach(d=>o.push([o.filter(Array.isArray).length+1,'',CFG.TEN_BV+' ('+khoaTen(d.khoa_id)+')','','',NONE_TXT[4]+(d.ghi_chu?'\n'+d.ghi_chu:'')])); }
       return o; })(),'A1:F1',12);
-  if(full) sheetDT(wb);
+  sheetDT(wb);
   if(full) sheetChiTiet(wb);
   const dt=new Date().toISOString().slice(0,10);
   dl(await wb.xlsx.writeBuffer(), full?`Tong_hop_CGKT_2027_BV_Phoi_HP_${dt}.xlsx`:'Phu_luc_khao_sat_CGKT_2027_BV_Phoi_Hai_Phong.xlsx'); toast('Đã xuất file');
@@ -1154,12 +1156,12 @@ function sheetDT(wb){
 }
 function sheetChiTiet(wb){
   const ws=wb.addWorksheet('Chi tiết theo khoa');
-  const H=['STT','Khoa/Phòng','Phụ lục','Chuyên ngành','Kỹ thuật / nội dung','Đơn vị chuyển giao/hỗ trợ','Đơn vị nhận','Hình thức','Số người','Đối tượng','Thời gian','Gói/khóa','Học phí tham khảo','Số tiền dự kiến (đồng)','Ghi chú','Người đề xuất','SĐT','Trạng thái','Cập nhật'];
+  const H=['STT','Khoa/Phòng','Phụ lục','Chuyên ngành','Kỹ thuật / nội dung','Đơn vị chuyển giao/hỗ trợ','Đơn vị nhận','Hình thức','Số người','Đối tượng','Thời gian','Gói/khóa','Học phí tham khảo','Thành tiền dự kiến (đồng)','Ghi chú','Người đề xuất','SĐT','Trạng thái','Cập nhật'];
   ws.addRow(H); ws.getRow(1).font={bold:true}; ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE8F0FA'}};
   tachNguoi([...S.dang_ky].sort((a,b)=>khoaTen(a.khoa_id).localeCompare(khoaTen(b.khoa_id),'vi')||plOf(a)-plOf(b))).forEach(({d,p,pi},i)=>{
     const k=byId('ky_thuat',d.ky_thuat_id),v=byId('don_vi',d.don_vi_id),o=byId('lua_chon',d.lua_chon_id),me=CFG.TEN_BV+' ('+khoaTen(d.khoa_id)+')';
     const [ten,dv,nhan]= d.loai==='nhan'?[k?.ten,v?.ten,me]: d.loai==='cg'?[d.ten_kt,me,d.don_vi_nhan]:d.loai==='dt'?[dtTen(d)+((p??dtNguoi(d))?' ('+(p??dtNguoi(d))+')':''),d.co_so_dt||'',me]:isNone(d)?[NONE_TXT[+d.huong]||'Không có nhu cầu','',me]:['Chuyên khoa: '+d.chuyen_khoa,d.huong==='nhan'?d.don_vi_khac:me,d.huong==='nhan'?me:d.don_vi_khac];
-    ws.addRow([i+1,khoaTen(d.khoa_id),'PL'+plOf(d),k?.chuyen_nganh||'',ten,dv,nhan,d.hinh_thuc||'',pi!=null?1:(d.so_nguoi??''),d.doi_tuong||'',d.thoi_gian||'',o?[o.goi,o.thoi_gian].filter(Boolean).join(', '):'',o?.hoc_phi||'',((d.loai==='nhan'||d.loai==='dt')&&+d.so_tien)?+d.so_tien*(d.loai==='dt'&&pi==null?(+d.so_nguoi||1):1):'',d.ghi_chu||'',d.nguoi_khai||'',d.sdt||'',(k&&!k.duyet)||(v&&!v.duyet)?'Chờ duyệt':'',d.updated_at?fmtDT(d.updated_at):'']);
+    ws.addRow([i+1,khoaTen(d.khoa_id),'PL'+plOf(d),k?.chuyen_nganh||'',ten,dv,nhan,d.hinh_thuc||'',pi!=null?1:(d.so_nguoi??''),d.doi_tuong||'',d.thoi_gian||'',o?[o.goi,o.thoi_gian].filter(Boolean).join(', '):'',o?.hoc_phi||'',((d.loai==='nhan'||d.loai==='dt')&&+d.so_tien)?+d.so_tien*(d.loai==='nhan'?(+d.so_nguoi||0):pi==null?(+d.so_nguoi||1):1):'',d.ghi_chu||'',d.nguoi_khai||'',d.sdt||'',(k&&!k.duyet)||(v&&!v.duyet)?'Chờ duyệt':'',d.updated_at?fmtDT(d.updated_at):'']);
   });
   [6,24,8,24,44,28,28,22,8,24,16,18,16,16,30,18,12,10,18].forEach((w,i)=>ws.getColumn(i+1).width=w); ws.getColumn(14).numFmt='#,##0';
   ws.eachRow(r=>r.alignment={vertical:'top',wrapText:true}); ws.views=[{state:'frozen',ySplit:1}]; ws.autoFilter={from:'A1',to:{row:1,column:H.length}};
