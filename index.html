@@ -1125,7 +1125,7 @@ async function exportWB(full){
       const ks=S.dang_ky.filter(d=>isNone(d)&&+d.huong===4).sort((a,b)=>khoaOrder(a)-khoaOrder(b));
       if(ks.length){ o.push({section:'Khoa/phòng không có nhu cầu'}); ks.forEach(d=>o.push([o.filter(Array.isArray).length+1,'',CFG.TEN_BV+' ('+khoaTen(d.khoa_id)+')','','',NONE_TXT[4]+(d.ghi_chu?'\n'+d.ghi_chu:'')])); }
       return o; })(),'A1:F1',12);
-  if(full) sheetDT(wb);
+  sheetDT(wb);
   if(full) sheetChiTiet(wb);
   const dt=new Date().toISOString().slice(0,10);
   dl(await wb.xlsx.writeBuffer(), full?`Tong_hop_CGKT_2027_BV_Phoi_HP_${dt}.xlsx`:'Phu_luc_khao_sat_CGKT_2027_BV_Phoi_Hai_Phong.xlsx'); toast('Đã xuất file');
